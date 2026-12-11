@@ -10,6 +10,7 @@
 <style>
 :root{--bg:#121212;--panel:#1d1d1d;--ink:#f4f4f2;--dim:#a3a3a0;--acc:#ff4a1c;--ok:#ffd21c;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
 h1,.big{font-family:"Sofia Sans Condensed",Impact,sans-serif;font-weight:800;line-height:1.05;margin:0}
 h1{font-size:28px}
@@ -62,7 +63,7 @@ label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--dim)
 <main>
   <div>
     <div id="stage" class="mirror">
-      <video id="video" playsinline muted></video>
+      <video id="video" playsinline muted autoplay></video>
       <canvas id="canvas"></canvas>
       <div id="hud">
         <div id="count" class="big">0</div>

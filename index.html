@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contaripetizioni</title>
+<meta name="theme-color" content="#121212">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@800&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#121212;--panel:#1d1d1d;--ink:#f4f4f2;--dim:#a3a3a0;--acc:#ff4a1c;--ok:#ffd21c;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,.big{font-family:"Sofia Sans Condensed",Impact,sans-serif;font-weight:800;line-height:1.05;margin:0}
+h1{font-size:28px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;flex-wrap:wrap}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:0 16px 24px;max-width:1240px;margin:0 auto}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}}
+#stage{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:3/4;max-height:78vh;width:100%}
+@media(min-width:600px){#stage{aspect-ratio:4/3}}
+#stage video,#stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#stage.mirror video,#stage.mirror canvas{transform:scaleX(-1)}
+#hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:12px;pointer-events:none}
+#count{font-size:clamp(88px,22vw,160px);color:var(--ink);text-shadow:0 4px 24px #000c}
+#count.pop{color:var(--acc)}
+#hudR{text-align:right;text-shadow:0 2px 8px #000}
+#hudR .big{font-size:32px}
+#bar{position:absolute;left:12px;right:12px;bottom:12px;height:14px;background:#ffffff26;border-radius:7px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .08s linear}
+#msg{position:absolute;left:12px;right:12px;bottom:36px;text-align:center;font-weight:600;font-size:18px;text-shadow:0 2px 8px #000}
+#start{position:absolute;inset:0;display:grid;place-content:center;gap:14px;text-align:center;padding:24px;background:radial-gradient(circle at 50% 40%,#2a2a2a,#000)}
+#start p{color:var(--dim);max-width:40ch;margin:0 auto}
+button,select,input{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid #3a3a3a;border-radius:10px;min-height:44px;padding:8px 14px}
+button{cursor:pointer;font-weight:600}
+button.main{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+aside{display:flex;flex-direction:column;gap:16px}
+section{background:var(--panel);border-radius:14px;padding:16px}
+section h2{font-size:15px;color:var(--dim);font-weight:600;margin:0 0 10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 140px}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--dim)}
+.toggle{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:16px}
+.toggle input{min-height:auto;width:22px;height:22px;accent-color:var(--acc)}
+#tip{color:var(--dim);font-size:14px;margin:8px 0 0}
+#rest{font-size:56px;color:var(--ok)}
+#log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:280px;overflow:auto}
+#log li{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #2e2e2e;padding:6px 0}
+#log b{color:var(--acc)}
+.small{font-size:13px;color:var(--dim)}
+@media(prefers-reduced-motion:reduce){#bar i{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Contaripetizioni</h1>
+  <div class="row" style="flex:0 1 auto">
+    <button id="flip" type="button">Cambia fotocamera</button>
+    <label class="toggle"><input type="checkbox" id="voice" checked> Voce</label>
+  </div>
+</header>
+<main>
+  <div>
+    <div id="stage" class="mirror">
+      <video id="video" playsinline muted></video>
+      <canvas id="canvas"></canvas>
+      <div id="hud">
+        <div id="count" class="big">0</div>
+        <div id="hudR"><div class="big" id="setNo">Serie 1</div><div id="angle">–</div></div>
+      </div>
+      <div id="msg"></div>
+      <div id="bar"><i></i></div>
+      <div id="start">
+        <h1 style="font-size:40px">Pronto ad allenarti?</h1>
+        <p>Appoggia il telefono o il portatile a 2–3 metri, di lato o di fronte, in modo che si veda tutto il corpo. Tutto viene elaborato sul tuo dispositivo: nessun video viene inviato.</p>
+        <button id="go" class="main" type="button">Avvia fotocamera</button>
+        <label style="align-items:center">oppure analizza un video registrato
+          <input id="file" type="file" accept="video/*">
+        </label>
+        <p id="loadMsg" class="small"></p>
+      </div>
+    </div>
+  </div>
+  <aside>
+    <section>
+      <h2>Esercizio</h2>
+      <div class="row">
+        <select id="ex" aria-label="Esercizio"></select>
+      </div>
+      <p id="tip"></p>
+    </section>
+    <section>
+      <h2>Serie</h2>
+      <div class="row">
+        <label>Obiettivo ripetizioni<input id="target" type="number" min="1" max="100" value="10" inputmode="numeric"></label>
+        <label>Recupero (secondi)<input id="restSec" type="number" min="0" max="600" value="90" inputmode="numeric"></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button id="endSet" class="main" type="button">Fine serie</button>
+        <button id="undo" type="button">−1 ripetizione</button>
+      </div>
+      <div id="restBox" hidden style="margin-top:12px">
+        <div class="small">Recupero</div>
+        <div id="rest" class="big">0:00</div>
+        <button id="skipRest" type="button">Salta recupero</button>
+      </div>
+    </section>
+    <section>
+      <h2>Allenamento di oggi</h2>
+      <ul id="log"></ul>
+      <div class="row" style="margin-top:10px">
+        <button id="copy" type="button">Copia riepilogo</button>
+        <button id="clear" type="button">Svuota</button>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<script type="module">
+import { PoseLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+
+const $ = id => document.getElementById(id);
+// MediaPipe pose landmark indices
+const L = {nose:0, lSh:11, rSh:12, lEl:13, rEl:14, lWr:15, rWr:16, lHip:23, rHip:24, lKn:25, rKn:26, lAn:27, rAn:28};
+
+// Each exercise: which angle to measure per side, the "rest" end and the "work" end (degrees).
+// A rep = leave rest -> reach work -> come back to rest.
+const EXS = [
+  {id:'curl', name:'Curl bicipiti', joints:[['lSh','lEl','lWr'],['rSh','rEl','rWr']], rest:150, work:55, perSide:true,
+   tip:'Mettiti di lato o di fronte. Conta ogni braccio separatamente se alterni, una volta sola se sollevi insieme.'},
+  {id:'press', name:'Lento avanti / shoulder press', joints:[['lSh','lEl','lWr'],['rSh','rEl','rWr']], rest:90, work:155, perSide:false,
+   tip:'Mettiti di fronte alla fotocamera. Parti con i pesi all\'altezza delle spalle e distendi le braccia sopra la testa.'},
+  {id:'lateral', name:'Alzate laterali', joints:[['lHip','lSh','lEl'],['rHip','rSh','rEl']], rest:30, work:75, perSide:false,
+   tip:'Mettiti di fronte alla fotocamera. Solleva le braccia fino all\'altezza delle spalle.'},
+  {id:'squat', name:'Squat', joints:[['lHip','lKn','lAn'],['rHip','rKn','rAn']], rest:160, work:100, perSide:false,
+   tip:'Meglio di lato o di tre quarti, con piedi e testa nell\'inquadratura. Scendi almeno con le cosce parallele.'},
+  {id:'lunge', name:'Affondi', joints:[['lHip','lKn','lAn'],['rHip','rKn','rAn']], rest:160, work:105, perSide:false, useMin:true,
+   tip:'Mettiti di lato. Conta quando il ginocchio davanti scende e torni su.'},
+  {id:'deadlift', name:'Stacco / good morning', joints:[['lSh','lHip','lKn'],['rSh','rHip','rKn']], rest:160, work:110, perSide:false,
+   tip:'Mettiti di lato. Conta quando ti pieghi in avanti con le anche e torni dritto.'},
+  {id:'row', name:'Rematore con manubrio', joints:[['lSh','lEl','lWr'],['rSh','rEl','rWr']], rest:150, work:95, perSide:true,
+   tip:'Mettiti di lato. Conta quando tiri il gomito indietro e riallunghi il braccio.'},
+];
+$('ex').innerHTML = EXS.map(e => `<option value="${e.id}">${e.name}</option>`).join('');
+
+const store = {
+  get(k, d){ try { const v = localStorage.getItem('crip.'+k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v){ try { localStorage.setItem('crip.'+k, JSON.stringify(v)); } catch {} }
+};
+$('ex').value = store.get('ex', 'curl');
+$('target').value = store.get('target', 10);
+$('restSec').value = store.get('restSec', 90);
+$('voice').checked = store.get('voice', true);
+
+let ex, sides, reps = 0, setNo = 1, lastRepT = 0;
+let log = store.get('log', []).filter(s => new Date(s.t).toDateString() === new Date().toDateString());
+
+function newSide(){ return {ang:null, phase:'rest', peak:0}; }
+function pickEx(){
+  ex = EXS.find(e => e.id === $('ex').value) || EXS[0];
+  sides = [newSide(), newSide()];
+  $('tip').textContent = ex.tip;
+  store.set('ex', ex.id);
+}
+pickEx();
+
+// ---------- audio / voice ----------
+let actx;
+function beep(f = 880, d = 0.09){
+  try {
+    actx ||= new AudioContext();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.frequency.value = f; g.gain.value = 0.15;
+    o.connect(g).connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + d);
+  } catch {}
+}
+function say(t){
+  if (!$('voice').checked || !('speechSynthesis' in window)) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(t); u.lang = 'it-IT'; u.rate = 1.1;
+    speechSynthesis.speak(u);
+  } catch {}
+}
+
+// ---------- rep logic ----------
+function angle(a, b, c){
+  const ab = Math.atan2(a.y - b.y, a.x - b.x), cb = Math.atan2(c.y - b.y, c.x - b.x);
+  let d = Math.abs((ab - cb) * 180 / Math.PI);
+  return d > 180 ? 360 - d : d;
+}
+function showMsg(t, ms = 1500){
+  $('msg').textContent = t;
+  clearTimeout(showMsg.t);
+  showMsg.t = setTimeout(() => $('msg').textContent = '', ms);
+}
+function addRep(){
+  const now = performance.now();
+  if (now - lastRepT < 600) return; // both arms finishing together = one rep
+  lastRepT = now;
+  reps++;
+  const c = $('count'); c.textContent = reps; c.classList.add('pop');
+  setTimeout(() => c.classList.remove('pop'), 250);
+  const target = +$('target').value || 0;
+  if (target && reps === target){ beep(1320, .25); say(`${reps}. Serie completata!`); }
+  else { beep(); say(String(reps)); }
+}
+// progress 0 (rest) .. 1 (work)
+const prog = a => Math.min(1, Math.max(0, (a - ex.rest) / (ex.work - ex.rest)));
+
+function step(sd, a){
+  sd.ang = sd.ang == null ? a : sd.ang * 0.6 + a * 0.4; // smoothing
+  const p = prog(sd.ang);
+  if (sd.phase === 'rest'){
+    if (p > 0.25){ sd.phase = 'moving'; sd.peak = p; }
+  } else if (sd.phase === 'moving'){
+    sd.peak = Math.max(sd.peak, p);
+    if (p >= 0.9) sd.phase = 'work';
+    else if (p < 0.12){ // went back without full range
+      if (sd.peak > 0.5) showMsg(ex.id === 'squat' || ex.id === 'lunge' ? 'Scendi di più' : 'Ripetizione incompleta');
+      sd.phase = 'rest';
+    }
+  } else if (sd.phase === 'work'){
+    if (p < 0.12){ sd.phase = 'rest'; return true; }
+  }
+  return false;
+}
+
+function process(lm, now){
+  const vis = i => (lm[i].visibility ?? 1);
+  const ok = j => j.every(k => vis(L[k]) > 0.5);
+  const pt = k => ({x: lm[L[k]].x * cw, y: lm[L[k]].y * ch});
+  const angs = ex.joints.map(j => ok(j) ? angle(pt(j[0]), pt(j[1]), pt(j[2])) : null);
+  if (angs.every(a => a == null)){ $('angle').textContent = 'Non ti vedo bene'; setBar(0); return; }
+
+  if (ex.perSide){
+    let best = 0;
+    angs.forEach((a, i) => {
+      if (a == null) return;
+      if (step(sides[i], a)) addRep();
+      best = Math.max(best, prog(sides[i].ang));
+    });
+    setBar(best);
+    $('angle').textContent = angs.map(a => a == null ? '–' : Math.round(a) + '°').join(' · ');
+  } else {
+    const v = angs.filter(a => a != null);
+    // for lunges the front knee bends most; otherwise average the visible sides
+    const a = ex.useMin ? Math.min(...v) : v.reduce((s, x) => s + x, 0) / v.length;
+    if (step(sides[0], a)) addRep();
+    setBar(prog(sides[0].ang));
+    $('angle').textContent = Math.round(a) + '°';
+  }
+}
+function setBar(p){ $('bar').firstElementChild.style.width = (p * 100).toFixed(0) + '%'; }
+
+// ---------- drawing ----------
+const BONES = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
+const cv = $('canvas'), g = cv.getContext('2d');
+let cw = 1, ch = 1;
+function draw(lm){
+  g.clearRect(0, 0, cw, ch);
+  if (!lm) return;
+  const active = new Set(ex.joints.flat().map(k => L[k]));
+  g.lineWidth = Math.max(3, cw / 160); g.lineCap = 'round';
+  for (const [a, b] of BONES){
+    if ((lm[a].visibility ?? 1) < 0.5 || (lm[b].visibility ?? 1) < 0.5) continue;
+    g.strokeStyle = active.has(a) && active.has(b) ? '#ff4a1c' : '#ffffffb0';
+    g.beginPath(); g.moveTo(lm[a].x * cw, lm[a].y * ch); g.lineTo(lm[b].x * cw, lm[b].y * ch); g.stroke();
+  }
+  g.fillStyle = '#ffd21c';
+  for (const i of active){
+    if ((lm[i].visibility ?? 1) < 0.5) continue;
+    g.beginPath(); g.arc(lm[i].x * cw, lm[i].y * ch, Math.max(5, cw / 110), 0, 7); g.fill();
+  }
+}
+
+// ---------- camera / video ----------
+const video = $('video');
+let landmarker, facing = 'user', stream, running = false, lastVT = -1;
+
+async function loadModel(){
+  if (landmarker) return;
+  $('loadMsg').textContent = 'Carico il modello di riconoscimento (circa 6 MB, solo la prima volta)…';
+  const fs = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+  const opts = m => ({
+    baseOptions: {modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task', delegate: m},
+    runningMode: 'VIDEO', numPoses: 1
+  });
+  try { landmarker = await PoseLandmarker.createFromOptions(fs, opts('GPU')); }
+  catch { landmarker = await PoseLandmarker.createFromOptions(fs, opts('CPU')); }
+}
+
+async function startCamera(){
+  try {
+    $('go').disabled = true;
+    await loadModel();
+    stream?.getTracks().forEach(t => t.stop());
+    stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: facing, width: {ideal: 1280}, height: {ideal: 720}}, audio: false});
+    video.srcObject = stream; video.loop = false;
+    $('stage').classList.toggle('mirror', facing === 'user');
+    await video.play();
+    begin();
+    try { await navigator.wakeLock?.request('screen'); } catch {}
+  } catch (e) {
+    $('loadMsg').textContent = 'Non riesco ad avviare la fotocamera: ' + (e?.message || e) + '. Controlla i permessi del browser, oppure carica un video.';
+  } finally { $('go').disabled = false; }
+}
+
+async function startFile(f){
+  try {
+    await loadModel();
+    stream?.getTracks().forEach(t => t.stop()); stream = null;
+    video.srcObject = null; video.src = URL.createObjectURL(f); video.loop = false;
+    $('stage').classList.remove('mirror');
+    await video.play();
+    begin();
+  } catch (e) { $('loadMsg').textContent = 'Non riesco ad aprire il video: ' + (e?.message || e); }
+}
+
+function begin(){
+  $('start').hidden = true;
+  if (!running){ running = true; requestAnimationFrame(loop); }
+}
+function loop(){
+  if (video.readyState >= 2 && video.currentTime !== lastVT){
+    lastVT = video.currentTime;
+    if (cv.width !== video.videoWidth){ cw = cv.width = video.videoWidth; ch = cv.height = video.videoHeight; }
+    const r = landmarker.detectForVideo(video, performance.now());
+    const lm = r.landmarks?.[0];
+    draw(lm);
+    if (lm && !restT) process(lm);
+    else if (!lm) $('angle').textContent = 'Nessuna persona';
+  }
+  requestAnimationFrame(loop);
+}
+
+$('go').onclick = () => { beep(600, .01); startCamera(); }; // beep unlocks audio on iOS
+$('file').onchange = e => e.target.files[0] && startFile(e.target.files[0]);
+$('flip').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; if (stream) startCamera(); };
+
+// ---------- sets / rest ----------
+let restT = null;
+function renderLog(){
+  $('log').innerHTML = log.length ? log.map(s => {
+    const t = new Date(s.t).toLocaleTimeString('it-IT', {hour:'2-digit', minute:'2-digit'});
+    return `<li><span>${t} · ${esc(s.name)}</span><span><b>${s.reps}</b> rip.</span></li>`;
+  }).join('') : '<li class="small">Nessuna serie ancora.</li>';
+  $('setNo').textContent = 'Serie ' + setNo;
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+setNo = log.filter(s => s.ex === ex.id).length + 1;
+renderLog();
+
+function endSet(){
+  if (reps > 0){
+    log.push({t: Date.now(), ex: ex.id, name: ex.name, reps});
+    store.set('log', log);
+    setNo++;
+  }
+  reps = 0; $('count').textContent = 0; sides = [newSide(), newSide()];
+  renderLog();
+  const sec = +$('restSec').value || 0;
+  if (sec > 0) startRest(sec);
+}
+function startRest(sec){
+  const end = Date.now() + sec * 1000;
+  $('restBox').hidden = false;
+  say(`Recupero, ${sec} secondi`);
+  clearInterval(restT);
+  const tick = () => {
+    const left = Math.max(0, Math.round((end - Date.now()) / 1000));
+    $('rest').textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+    if (left === 3) beep(660);
+    if (left === 0){ stopRest(); beep(1320, .3); say('Via, si riparte!'); }
+  };
+  tick(); restT = setInterval(tick, 1000);
+}
+function stopRest(){ clearInterval(restT); restT = null; $('restBox').hidden = true; sides = [newSide(), newSide()]; }
+
+$('endSet').onclick = endSet;
+$('skipRest').onclick = stopRest;
+$('undo').onclick = () => { reps = Math.max(0, reps - 1); $('count').textContent = reps; };
+$('ex').onchange = () => { pickEx(); reps = 0; $('count').textContent = 0; setNo = log.filter(s => s.ex === ex.id).length + 1; renderLog(); };
+['target', 'restSec'].forEach(id => $(id).onchange = () => store.set(id, +$(id).value));
+$('voice').onchange = () => store.set('voice', $('voice').checked);
+$('clear').onclick = () => {
+  if ($('clear').dataset.sure){ log = []; store.set('log', log); setNo = 1; renderLog(); $('clear').textContent = 'Svuota'; delete $('clear').dataset.sure; }
+  else { $('clear').dataset.sure = 1; $('clear').textContent = 'Sicuro? Tocca ancora'; setTimeout(() => { $('clear').textContent = 'Svuota'; delete $('clear').dataset.sure; }, 3000); }
+};
+$('copy').onclick = async () => {
+  const txt = 'Allenamento ' + new Date().toLocaleDateString('it-IT') + '\n' + log.map(s => `${s.name}: ${s.reps}`).join('\n');
+  try { await navigator.clipboard.writeText(txt); showMsg('Riepilogo copiato'); } catch { showMsg('Copia non riuscita'); }
+};
+</script>
+</body>
+</html>
